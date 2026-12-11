@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Swift toolchain
+        run: swift --version
+
+      - name: Build & bundle StageCam.app
+        run: |
+          chmod +x build-app.sh
+          ./build-app.sh
+
+      - name: Verify app bundle & code signature
+        run: |
+          test -x StageCam.app/Contents/MacOS/StageCam
+          codesign --verify --deep --strict StageCam.app

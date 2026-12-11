@@ -1,0 +1,16 @@
+# SwiftPM & Xcode
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+
+# Build & Release Artifacts
+StageCam.app/
+dist/
+*.dmg
+*.zip
+
+# macOS
+.DS_Store
+*.log
