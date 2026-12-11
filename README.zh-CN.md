@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="StageCam 应用图标" width="128" />
+
 # StageCam
 
 **把你的 iPhone 变成 macOS 上的悬浮微距演示相机。**

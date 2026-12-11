@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="StageCam App Icon" width="128" />
+
 # StageCam
 
 **Turn your iPhone into a floating macro demo camera on macOS.**

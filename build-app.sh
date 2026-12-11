@@ -20,6 +20,9 @@ swift build -c release
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp ".build/release/StageCam" "$APP/Contents/MacOS/StageCam"
+if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
+  cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -32,6 +35,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <string>StageCam</string>
     <key>CFBundleExecutable</key>
     <string>StageCam</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>host.benign.StageCam</string>
     <key>CFBundleInfoDictionaryVersion</key>
