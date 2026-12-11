@@ -164,18 +164,22 @@ struct ContentView: View {
                 .transition(.opacity)
             }
 
-            // Hover-reveal Translucent Demo HUD
-            VStack(spacing: 0) {
-                topBar
-                    .padding(.top, 8)
-                    .padding(.leading, 76) // Leave breathing room for traffic lights
-                    .padding(.trailing, 12)
+            // Hover-reveal Translucent Demo HUD (responsive to narrow PiP widths)
+            GeometryReader { proxy in
+                let w = proxy.size.width
+                VStack(spacing: 0) {
+                    topBar(width: w)
+                        .padding(.top, 8)
+                        .padding(.leading, 76) // Leave breathing room for traffic lights
+                        .padding(.trailing, 12)
 
-                Spacer()
+                    Spacer()
 
-                bottomDock
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
+                    bottomDock(width: w)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 12)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .opacity(showHUD ? 1 : 0)
             .animation(.easeInOut(duration: 0.18), value: showHUD)
@@ -215,8 +219,23 @@ struct ContentView: View {
         .padding(24)
     }
 
-    private var topBar: some View {
-        HStack(spacing: 8) {
+    private func hudPillBackground() -> some View {
+        Capsule()
+            .fill(.ultraThinMaterial)
+            .overlay(Capsule().fill(Color.black.opacity(0.46)))
+            .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
+    }
+
+    private func hudCircleBackground() -> some View {
+        Circle()
+            .fill(.ultraThinMaterial)
+            .overlay(Circle().fill(Color.black.opacity(0.46)))
+            .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
+    }
+
+    private func topBar(width: CGFloat) -> some View {
+        let compactTop = width < 480
+        return HStack(spacing: 6) {
             // Camera & Lens Menu (iPhone Continuity Camera / Desk View / Mac / External)
             Menu {
                 ForEach(camera.devices) { item in
@@ -237,8 +256,8 @@ struct ContentView: View {
                     camera.refreshDevices(autoPreferContinuity: true)
                 }
             } label: {
-                HStack(spacing: 6) {
-                    let current = camera.devices.first(where: { $0.id == camera.selectedDeviceID })
+                let current = camera.devices.first(where: { $0.id == camera.selectedDeviceID })
+                HStack(spacing: 5) {
                     Circle()
                         .fill(camera.isRunning ? Color.green : Color.orange)
                         .frame(width: 7, height: 7)
@@ -247,17 +266,21 @@ struct ContentView: View {
                     Text(current?.name ?? "选择相机")
                         .font(.system(size: 12, weight: .medium))
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: compactTop ? 96 : 164, alignment: .leading)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .bold))
-                        .opacity(0.7)
+                        .opacity(0.75)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+                .frame(height: 28)
+                .background(hudPillBackground())
+                .contentShape(Capsule())
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
             .fixedSize()
 
             // Quick Switch Lens Button (cycles iPhone Main <-> Desk View Ultra-Wide <-> Built-in)
@@ -269,15 +292,15 @@ struct ContentView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 28, height: 28)
-                        .background(.ultraThinMaterial, in: Circle())
-                        .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
+                        .background(hudCircleBackground())
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .help("快速切换镜头 (⌘T)")
             }
 
             // Resolution / FPS format picker
-            if !camera.formatOptions.isEmpty {
+            if !camera.formatOptions.isEmpty && width >= 400 {
                 Menu {
                     ForEach(camera.formatOptions) { fmt in
                         Button {
@@ -293,20 +316,28 @@ struct ContentView: View {
                     }
                 } label: {
                     let curFmt = camera.formatOptions.first(where: { $0.id == camera.selectedFormatID })
-                    Text(curFmt?.shortBadge ?? "格式")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.92))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
+                    HStack(spacing: 4) {
+                        Text(curFmt?.shortBadge ?? "格式")
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .lineLimit(1)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 8.5, weight: .bold))
+                            .opacity(0.75)
+                    }
+                    .foregroundStyle(.white.opacity(0.95))
+                    .padding(.horizontal, 9)
+                    .frame(height: 28)
+                    .background(hudPillBackground())
+                    .contentShape(Capsule())
                 }
-                .menuStyle(.borderlessButton)
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
                 .fixedSize()
                 .help("切换分辨率与帧率（4K 裁切缩放最清晰）")
             }
 
-            Spacer()
+            Spacer(minLength: 4)
 
             // Always-on-Top Pin Toggle
             Button {
@@ -316,19 +347,26 @@ struct ContentView: View {
                 HStack(spacing: 4) {
                     Image(systemName: alwaysOnTop ? "pin.fill" : "pin.slash")
                         .font(.system(size: 11, weight: .semibold))
-                    Text(alwaysOnTop ? "已置顶" : "置顶")
-                        .font(.system(size: 11, weight: .semibold))
+                    if !compactTop {
+                        Text(alwaysOnTop ? "已置顶" : "置顶")
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                    }
                 }
                 .foregroundStyle(alwaysOnTop ? Color.black : Color.white)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(
-                    alwaysOnTop ? AnyShapeStyle(Color.yellow) : AnyShapeStyle(.ultraThinMaterial),
-                    in: Capsule()
-                )
-                .overlay(Capsule().stroke(Color.white.opacity(alwaysOnTop ? 0 : 0.16), lineWidth: 1))
+                .padding(.horizontal, compactTop ? 0 : 10)
+                .frame(minWidth: 28, minHeight: 28, maxHeight: 28)
+                .background {
+                    if alwaysOnTop {
+                        Capsule().fill(Color.yellow)
+                    } else {
+                        hudPillBackground()
+                    }
+                }
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .fixedSize()
             .help("窗口置顶 (⌘P)")
 
             // Keep HUD visible toggle
@@ -337,63 +375,110 @@ struct ContentView: View {
             } label: {
                 Image(systemName: hudPinned ? "eye.fill" : "eye.slash")
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(hudPinned ? .cyan : .white.opacity(0.85))
+                    .foregroundStyle(hudPinned ? .cyan : .white.opacity(0.9))
                     .frame(width: 28, height: 28)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
+                    .background(hudCircleBackground())
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .help(hudPinned ? "工具栏常驻（点击改为悬停显示）" : "鼠标移出自动隐藏工具栏（点击常驻）")
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var bottomDock: some View {
-        HStack(spacing: 10) {
-            // Zoom preset pills
-            HStack(spacing: 3) {
-                ForEach(zoomPresets, id: \.self) { z in
-                    let active = abs(camera.zoom - z) < 0.08
-                    Button {
-                        withAnimation(.easeOut(duration: 0.15)) {
-                            camera.setZoom(z)
-                        }
-                    } label: {
-                        Text(z == floor(z) ? "\(Int(z))×" : String(format: "%.1f×", z))
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(active ? .black : .white.opacity(0.9))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 4)
-                            .background(active ? Color.white : Color.clear, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(3)
-            .background(Color.white.opacity(0.1), in: Capsule())
+    private func bottomDock(width: CGFloat) -> some View {
+        let showPresetStrip = width >= 660
+        let showSlider = width >= 430
+        let sliderWidth: CGFloat = width >= 540 ? 86 : 62
 
-            // Smooth Zoom Slider
+        return HStack(spacing: 8) {
+            if showPresetStrip {
+                // Full Zoom preset pills (wide window)
+                HStack(spacing: 2) {
+                    ForEach(zoomPresets, id: \.self) { z in
+                        let active = abs(camera.zoom - z) < 0.08
+                        Button {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                camera.setZoom(z)
+                            }
+                        } label: {
+                            Text(z == floor(z) ? "\(Int(z))×" : String(format: "%.1f×", z))
+                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                .lineLimit(1)
+                                .fixedSize()
+                                .foregroundStyle(active ? .black : .white.opacity(0.9))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 4)
+                                .background(active ? Color.white : Color.clear, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(3)
+                .background(Color.white.opacity(0.12), in: Capsule())
+                .fixedSize()
+            }
+
+            // Smooth Zoom Slider + clickable preset readout menu
             HStack(spacing: 5) {
-                Image(systemName: "minus.magnifyingglass")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.white.opacity(0.75))
-                Slider(
-                    value: Binding(
-                        get: { Double(camera.zoom) },
-                        set: { camera.setZoom(CGFloat($0)) }
-                    ),
-                    in: 1.0...8.0
-                )
-                .controlSize(.mini)
-                .frame(width: 86)
-                Text(String(format: "%.1f×", camera.zoom))
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.white)
-                    .frame(width: 34, alignment: .trailing)
+                if showSlider {
+                    Image(systemName: "minus.magnifyingglass")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.white.opacity(0.75))
+                    Slider(
+                        value: Binding(
+                            get: { Double(camera.zoom) },
+                            set: { camera.setZoom(CGFloat($0)) }
+                        ),
+                        in: 1.0...8.0
+                    )
+                    .controlSize(.mini)
+                    .frame(width: sliderWidth)
+                }
+
+                Menu {
+                    ForEach(zoomPresets, id: \.self) { z in
+                        Button {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                camera.setZoom(z)
+                            }
+                        } label: {
+                            HStack {
+                                Text(z == floor(z) ? "\(Int(z)).0×" : String(format: "%.1f×", z))
+                                if abs(camera.zoom - z) < 0.08 {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                    Divider()
+                    Button("重置缩放与画面 (⌘0)") {
+                        camera.resetView()
+                    }
+                } label: {
+                    Text(String(format: "%.1f×", camera.zoom))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, showPresetStrip ? 2 : 7)
+                        .padding(.vertical, showPresetStrip ? 0 : 4)
+                        .background(
+                            showPresetStrip ? Color.clear : Color.white.opacity(0.14),
+                            in: Capsule()
+                        )
+                        .contentShape(Capsule())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("点击选择快捷变焦焦段")
             }
 
             Divider()
                 .frame(height: 16)
-                .overlay(Color.white.opacity(0.2))
+                .overlay(Color.white.opacity(0.22))
 
             // Optical / Demo tools
             HStack(spacing: 4) {
@@ -409,7 +494,7 @@ struct ContentView: View {
                 dockIcon(camera.isLockedAEAF ? "lock.fill" : "lock.open", active: camera.isLockedAEAF, help: "锁定/解锁自动对焦与曝光 (⌘L，拍屏幕防呼吸)") {
                     camera.toggleAEAFLock()
                 }
-                if camera.supportsCenterStage {
+                if camera.supportsCenterStage && width >= 460 {
                     dockIcon("person.fill.viewfinder", active: camera.centerStageEnabled, help: "人物居中开关（关闭可固定拍硬件）") {
                         camera.toggleCenterStage()
                     }
@@ -420,18 +505,19 @@ struct ContentView: View {
                 dockIcon("camera.shutter.button", active: false, help: "保存截图到桌面 (⌘S)") {
                     camera.captureSnapshot()
                 }
-                if camera.zoom > 1.01 || camera.rotationDegrees != 0 || camera.isMirrored {
+                if (camera.zoom > 1.01 || camera.rotationDegrees != 0 || camera.isMirrored) && width >= 460 {
                     dockIcon("arrow.counterclockwise", active: false, help: "复位缩放与角度 (⌘0)") {
                         camera.resetView()
                     }
                 }
             }
+            .fixedSize()
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(hudPillBackground())
         .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+        .fixedSize()
     }
 
     private func dockIcon(_ symbol: String, active: Bool, help: String, action: @escaping () -> Void) -> some View {
